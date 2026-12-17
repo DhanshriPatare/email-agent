@@ -39,3 +39,23 @@ def mean_ece(y_true: np.ndarray, prob: np.ndarray) -> dict:
     per = {name: expected_calibration_error(y_true[:, j], prob[:, j]) for j, name in enumerate(LABELS)}
     per["mean"] = float(np.mean(list(per.values())))
     return per
+
+
+def bootstrap_macro_f1_ci(y_true, y_pred, groups, n_boot=1000, seed=0, alpha=0.05):
+    """95% confidence interval for macro-F1 by resampling whole THREADS with replacement.
+    Resampling threads (not single emails) respects that emails in one thread are related.
+    Labels with no positives in a resample are skipped for that resample."""
+    rng = np.random.default_rng(seed)
+    groups = np.asarray(groups)
+    uniq = np.unique(groups)
+    members = {g: np.where(groups == g)[0] for g in uniq}
+    scores = []
+    for _ in range(n_boot):
+        pick = rng.choice(uniq, size=len(uniq), replace=True)
+        idx = np.concatenate([members[g] for g in pick])
+        pl = per_label_prf(y_true[idx], y_pred[idx])
+        f1s = [v["f1"] for v in pl.values() if v["support"] > 0]
+        if f1s:
+            scores.append(np.mean(f1s))
+    lo, hi = np.percentile(scores, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return float(lo), float(hi)
