@@ -7,3 +7,5 @@ reports/*.json
 data/public/
 data/public/
 data/public/
+data/synthetic/
+data/public/
