@@ -1,0 +1,9 @@
+data/real/
+.env
+.venv/
+__pycache__/
+*.pyc
+reports/*.json
+data/public/
+data/public/
+data/public/
