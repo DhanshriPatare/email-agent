@@ -4,7 +4,7 @@ from sklearn.feature_extraction.text import HashingVectorizer
 
 from src.common.schema import COLUMNS
 from src.data.make_synthetic import generate
-from src.eval.run_stage3b import main
+from src.eval.embedding_eval import main
 
 
 def stub_embed(texts, cache=None):
@@ -12,7 +12,7 @@ def stub_embed(texts, cache=None):
     return HashingVectorizer(n_features=64, alternate_sign=False, norm="l2").transform(list(texts)).toarray()
 
 
-def test_stage3b_pipeline_runs_end_to_end(tmp_path):
+def test_embedding_pipeline_runs_end_to_end(tmp_path):
     for name, seed in (("train", 1), ("dev", 2), ("test", 3)):
         rows = generate(60, seed, 0.3)
         for r in rows:

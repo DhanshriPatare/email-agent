@@ -1,6 +1,6 @@
-"""Stage 3a: tune thresholds and calibrate probabilities WITHOUT touching the test set.
+"""Tune thresholds and calibrate probabilities WITHOUT touching the test set.
 
-    python -m src.eval.run_stage3
+    python -m src.eval.tune_and_calibrate
 
 How it stays honest:
  1. Train + dev are pooled. 5-fold cross-validation (folds keep whole threads together) gives
@@ -96,6 +96,6 @@ if __name__ == "__main__":
     ap.add_argument("--train", default="data/public/mailex_train.csv")
     ap.add_argument("--dev", default="data/public/mailex_dev.csv")
     ap.add_argument("--test", default="data/public/mailex_test.csv")
-    ap.add_argument("--out", default="reports/stage3a.json")
+    ap.add_argument("--out", default="reports/tfidf_calibrated.json")
     a = ap.parse_args()
     main(a.train, a.dev, a.test, a.out)

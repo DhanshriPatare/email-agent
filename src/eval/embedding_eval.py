@@ -1,7 +1,7 @@
-"""Stage 3b: sentence embeddings + logistic regression, same honest protocol as run_stage3.
+"""Sentence embeddings + logistic regression, same honest protocol as tune_and_calibrate.
 
     pip install sentence-transformers
-    python -m src.eval.run_stage3b
+    python -m src.eval.embedding_eval
 
 A frozen pretrained model turns each email into a vector that captures meaning (not just words).
 We train the same one-vs-rest logistic regression on those vectors, choose its strength C and
@@ -20,7 +20,7 @@ from sklearn.multiclass import OneVsRestClassifier
 from src.common.schema import LABELS
 from src.data.io import label_matrix, load_emails
 from src.eval.metrics import macro_f1, per_label_prf
-from src.eval.run_stage3 import apply_platt, best_threshold, evaluate, fit_platt
+from src.eval.tune_and_calibrate import apply_platt, best_threshold, evaluate, fit_platt
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -86,6 +86,6 @@ if __name__ == "__main__":
     ap.add_argument("--train", default="data/public/mailex_train.csv")
     ap.add_argument("--dev", default="data/public/mailex_dev.csv")
     ap.add_argument("--test", default="data/public/mailex_test.csv")
-    ap.add_argument("--out", default="reports/stage3b.json")
+    ap.add_argument("--out", default="reports/embeddings.json")
     a = ap.parse_args()
     main(a.train, a.dev, a.test, a.out)

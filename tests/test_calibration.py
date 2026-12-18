@@ -1,6 +1,6 @@
 import numpy as np
 
-from src.eval.run_stage3 import apply_platt, best_threshold, fit_platt
+from src.eval.tune_and_calibrate import apply_platt, best_threshold, fit_platt
 
 
 def test_best_threshold_separates_clean_scores():
