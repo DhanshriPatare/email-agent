@@ -9,3 +9,5 @@ data/public/
 data/public/
 data/synthetic/
 data/public/
+out/
+data/*.db

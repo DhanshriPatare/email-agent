@@ -1,3 +1,4 @@
 scikit-learn>=1.4
 pandas>=2.0
 pytest>=8.0
+pyyaml>=6
