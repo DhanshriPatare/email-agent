@@ -1,0 +1,11 @@
+# How much the agent may do without asking. Levels: ask | auto | draft_only | never
+policies:
+  calendar_event: { autonomy: ask, min_confidence: 0.85 }
+  task:           { autonomy: ask, min_confidence: 0.90 }
+  reply_draft:    { autonomy: draft_only }   # drafts are saved, never sent
+  send_email:     { autonomy: never }
+
+earned_autonomy:
+  window: 50           # look at the last 50 decisions per kind
+  min_decisions: 30    # need at least this many before suggesting anything
+  threshold: 0.90      # lower bound of the approval rate must reach this
