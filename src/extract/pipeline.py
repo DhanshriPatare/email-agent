@@ -22,6 +22,10 @@ def extract_fields(subject: str, body: str, received: datetime | None = None, la
         reasons.append("meeting email but no date could be read")
     if "deadline_form" in labels and when["date"] is None:
         reasons.append("deadline email but no date could be read")
+    if when["date_approx"]:
+        reasons.append("date is approximate (for example 'end of the week'); please confirm it")
+    if when["time_approx"]:
+        reasons.append("time of day is approximate (for example 'this morning'); please confirm it")
     if len(resolved) > 1:
         reasons.append("several different dates mentioned")
     return {"when": when, "links": links,
