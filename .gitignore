@@ -11,3 +11,5 @@ data/synthetic/
 data/public/
 out/
 data/*.db
+secrets/
+secrets/

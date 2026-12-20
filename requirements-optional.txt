@@ -1,5 +1,8 @@
 # Only needed for some scripts. Install with: pip install -r requirements-optional.txt
-dateparser>=1.2          # extra baseline in src/eval/extraction_eval.py
-sentence-transformers    # src/eval/embedding_eval.py
-torch                    # src/eval/distilbert_eval.py
-transformers             # src/eval/distilbert_eval.py
+dateparser>=1.2              # extra baseline in src/eval/extraction_eval.py
+sentence-transformers        # src/eval/embedding_eval.py
+torch                        # src/eval/distilbert_eval.py
+transformers                 # src/eval/distilbert_eval.py
+google-api-python-client     # src/gmail/*  (Gmail + Calendar)
+google-auth-oauthlib         # src/gmail/auth.py (sign-in)
+google-auth-httplib2         # src/gmail/auth.py
