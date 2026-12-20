@@ -75,3 +75,41 @@ def test_links_are_cleaned_and_classified():
     assert links["form"] == ["https://forms.gle/xyz"]
     assert links["other"] == ["www.college.edu/x"]
     assert classify_link("https://docs.google.com/forms/d/e/abc/viewform") == "form"
+
+
+def test_part_of_day_phrases_are_approximate_times():
+    out = best_datetime(extract_mentions("see you this morning"), MON)
+    assert out["date"] == "2025-01-06" and out["time"] == "09:00" and out["time_approx"] is True
+    out = best_datetime(extract_mentions("tomorrow evening at the club"), MON)
+    assert out["date"] == "2025-01-07" and out["time"] == "18:00"
+
+
+def test_vague_deadlines_resolve_to_a_stated_assumption():
+    assert resolve_date(one("by the end of the week", "date")[0], MON) == date(2025, 1, 10)         # that Friday
+    assert resolve_date(one("end of the week", "date")[0], date(2025, 1, 11)) == date(2025, 1, 17)  # Saturday -> next Friday
+    assert resolve_date(one("end of the month", "date")[0], date(2025, 12, 15)) == date(2025, 12, 31)
+    assert resolve_date(one("next week", "date")[0], MON) == date(2025, 1, 13)                      # its Monday
+    assert resolve_date(one("next month", "date")[0], date(2025, 12, 15)) == date(2026, 1, 1)
+    assert best_datetime(extract_mentions("end of the week"), MON)["date_approx"] is True
+    assert best_datetime(extract_mentions("on 12 Jan"), MON)["date_approx"] is False
+
+
+def test_number_words_and_within():
+    assert resolve_date(one("in two weeks", "date")[0], MON) == date(2025, 1, 20)
+    assert resolve_date(one("in a week", "date")[0], MON) == date(2025, 1, 13)
+    assert resolve_date(one("within 3 days", "date")[0], MON) == date(2025, 1, 9)
+
+
+def test_abbreviated_weekday_with_a_period_joins_the_date():
+    ms = one("Tues. Sept. 18 at 9 am", "date")
+    assert len(ms) == 1 and ms[0].text == "Tues. Sept. 18"
+    assert len(one("Tue Sept 18", "date")) == 1
+
+
+def test_a_full_weekday_does_not_swallow_the_next_sentence():
+    assert len(one("See you Friday. Jan 6 is a holiday", "date")) == 2
+
+
+def test_more_things_that_are_not_dates():
+    for text in ["good morning", "a bad night", "one week in advance", "in the upcoming months", "the same day"]:
+        assert extract_mentions(text) == [], text

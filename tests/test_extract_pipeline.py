@@ -28,3 +28,11 @@ def test_conflicting_dates_go_to_review():
 
 def test_fyi_without_dates_needs_no_review():
     assert not extract_fields("Digest", "Highlights of the week.", RECEIVED, ["fyi"])["needs_review"]
+
+
+def test_approximate_phrases_are_flagged_for_review():
+    out = extract_fields("Report", "Please send it by the end of the week", RECEIVED, ["deadline_form"])
+    assert out["when"]["date"] == "2025-01-10" and out["needs_review"]
+    assert any("approximate" in r for r in out["review_reasons"])
+    out = extract_fields("Sync", "Can we talk this morning?", RECEIVED, ["meeting"])
+    assert out["when"]["time"] == "09:00" and out["when"]["time_approx"] and out["needs_review"]

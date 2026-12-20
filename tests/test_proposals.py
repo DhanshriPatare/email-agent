@@ -88,3 +88,32 @@ def test_replaying_old_emails_changes_nothing():
     before = conn.execute("SELECT id, status, action FROM proposals ORDER BY id").fetchall()
     assert make(conn, 1, "Meet Thursday at 4 pm") == [] and make(conn, 2, "Moved to Friday at 5 pm") == []
     assert conn.execute("SELECT id, status, action FROM proposals ORDER BY id").fetchall() == before
+
+
+def test_a_second_reschedule_is_still_an_update_of_the_existing_event():
+    conn, cal = connect(), FakeCalendar()
+    [first] = make(conn, 1, "Meet Thursday at 4 pm")
+    approve(conn, first); execute(conn, first, cal)
+    [second] = make(conn, 2, "Moved to Friday at 5 pm")
+    [third] = make(conn, 3, "Actually Monday at 9 am")
+    assert get(conn, second)["status"] == "withdrawn" and get(conn, third)["action"] == "update"
+
+
+def test_reverting_a_pending_change_leaves_the_existing_event_alone():
+    conn, cal = connect(), FakeCalendar()
+    [first] = make(conn, 1, "Meet Thursday at 4 pm")
+    approve(conn, first); execute(conn, first, cal)
+    [second] = make(conn, 2, "Moved to Friday at 5 pm")
+    assert make(conn, 3, "Never mind, Thursday at 4 pm after all") == []
+    assert get(conn, second)["status"] == "withdrawn"
+
+
+def test_cancel_while_a_change_is_pending_cancels_the_real_event():
+    conn, cal = connect(), FakeCalendar()
+    [first] = make(conn, 1, "Meet Thursday at 4 pm")
+    approve(conn, first); execute(conn, first, cal)
+    [change] = make(conn, 2, "Moved to Friday at 5 pm")
+    [cancel] = make(conn, 3, "Sorry, the meeting is cancelled")
+    assert get(conn, change)["status"] == "withdrawn" and get(conn, cancel)["action"] == "cancel"
+    approve(conn, cancel); execute(conn, cancel, cal)
+    assert list(cal.items.values())[0]["status"] == "cancelled"
