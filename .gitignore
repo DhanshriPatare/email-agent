@@ -13,3 +13,4 @@ out/
 data/*.db
 secrets/
 secrets/
+secrets/
