@@ -31,12 +31,18 @@ def _received(email: dict) -> datetime:
         return datetime.now()
 
 
-def process_email(conn, email: dict, bundle: dict, *, call_llm=None, policy=None, backend=None) -> list[int]:
-    policy = policy or load_policy()
+def analyse_email(email: dict, bundle: dict, call_llm=None):
+    """classify + extract (+ draft a reply). Returns (labels, probs, fields, draft)."""
     subject, body = str(email.get("subject") or ""), str(email.get("body") or "")
     labels, probs = predict(bundle, f"{subject} . {body}")
     fields = extract_fields(subject, body, _received(email), labels)
     draft = make_reply_draft(subject, body, call_llm) if (call_llm and "reply_needed" in labels) else None
+    return labels, probs, fields, draft
+
+
+def process_email(conn, email: dict, bundle: dict, *, call_llm=None, policy=None, backend=None) -> list[int]:
+    policy = policy or load_policy()
+    labels, probs, fields, draft = analyse_email(email, bundle, call_llm)
     created = []
     for cand in build_candidates(email, labels, probs, fields, draft):
         pid = insert_proposal(conn, email, cand)

@@ -41,14 +41,16 @@ def build_candidates(email: dict, labels, probs: dict, fields: dict, draft: str 
     if "meeting" in labels and not cancelled:             # a 'cancelled' email must not create a new event
         out.append({"kind": "calendar_event", "confidence": probs["meeting"], "flags": flags,
                     "payload": {"title": title, "date": when["date"], "time": when["time"],
-                                "link": (links["meeting"] or [None])[0]}})
+                                "link": (links["meeting"] or [None])[0], "thread_id": email.get("thread_id")}})
     if "deadline_form" in labels:
         out.append({"kind": "task", "confidence": probs["deadline_form"], "flags": flags,
                     "payload": {"title": title, "due_date": when["date"], "due_time": when["time"],
-                                "link": (links["form"] or links["other"] or [None])[0]}})
+                                "link": (links["form"] or links["other"] or [None])[0],
+                                "thread_id": email.get("thread_id")}})
     if "reply_needed" in labels and draft:
         out.append({"kind": "reply_draft", "confidence": probs["reply_needed"], "flags": [],
-                    "payload": {"to": email.get("sender", ""), "subject": "Re: " + title, "draft": draft}})
+                    "payload": {"to": email.get("sender", ""), "subject": "Re: " + title, "draft": draft,
+                                "thread_id": email.get("thread_id"), "in_reply_to": email.get("message_id")}})
     if cancelled:
         out.append({"kind": "calendar_event", "action": "cancel", "confidence": 1.0, "flags": [], "payload": {}})
     return out
@@ -76,24 +78,34 @@ def insert_proposal(conn, email: dict, cand: dict):
 
     latest = conn.execute(f"SELECT * FROM proposals WHERE identity=? AND status IN {ACTIVE} ORDER BY id DESC LIMIT 1",
                           (identity,)).fetchone()
+    executed = conn.execute("SELECT * FROM proposals WHERE identity=? AND status='executed' ORDER BY id DESC LIMIT 1",
+                            (identity,)).fetchone()
+    alive = executed is not None and executed["action"] != "cancel"          # a real item exists out there
+    waiting = latest is not None and latest["status"] == "proposed"
     action = requested
+
     if requested == "cancel":
-        if latest is None or latest["action"] == "cancel":
-            return None
-        if latest["status"] == "proposed":                    # never happened, so just withdraw it
+        if not alive and not waiting:
+            return None                                       # nothing exists and nothing is pending
+        if waiting:
             _withdraw(conn, latest, "cancelled by a later email")
-            return None
-        payload = json.loads(latest["payload"])
+        if not alive:
+            return None                                       # it never happened, so there is nothing to cancel
+        payload = json.loads(executed["payload"])             # cancel the item that really exists
     elif kind == "reply_draft":
         if latest is not None:                                # one draft per thread at a time
             return None
-    elif latest is not None:
-        if core(kind, json.loads(latest["payload"])) == core(kind, payload) and latest["action"] != "cancel":
-            return None                                       # same event again: duplicate
-        if latest["status"] == "proposed":
+    else:
+        new_core = core(kind, payload)
+        if alive and core(kind, json.loads(executed["payload"])) == new_core:
+            if waiting:                                       # a pending change that has been reverted
+                _withdraw(conn, latest, "reverted by a newer email")
+            return None                                       # same as what already exists
+        if latest is not None and latest["action"] != "cancel" and core(kind, json.loads(latest["payload"])) == new_core:
+            return None                                       # the same change is already pending / in progress
+        if waiting:
             _withdraw(conn, latest, "superseded by a newer email")
-        else:
-            action = "create" if latest["action"] == "cancel" else "update"
+        action = "update" if alive else "create"
 
     payload["uid"] = uid_for(identity)
     with conn:

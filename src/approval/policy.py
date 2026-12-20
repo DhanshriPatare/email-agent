@@ -17,11 +17,16 @@ from pathlib import Path
 import yaml
 
 LEVELS = {"ask", "auto", "draft_only", "never"}
+DEFAULT_SYNC = {"label_prefix": "Agent", "calendar_name": "Email Agent", "timezone": "Asia/Kolkata",
+                "query": "in:inbox newer_than:7d", "max_emails": 50, "drafts": "auto", "events": "auto",
+                "min_confidence": 0.7}
+SYNC_MODES = {"auto", "ask", "off"}
 DEFAULT_POLICY = {
     "policies": {"calendar_event": {"autonomy": "ask", "min_confidence": 0.85},
                  "task": {"autonomy": "ask", "min_confidence": 0.90},
                  "reply_draft": {"autonomy": "draft_only"}, "send_email": {"autonomy": "never"}},
     "earned_autonomy": {"window": 50, "min_decisions": 30, "threshold": 0.90},
+    "sync": DEFAULT_SYNC,
 }
 
 
@@ -32,8 +37,13 @@ def load_policy(path: str | None = None) -> dict:
     for kind, c in cfg.get("policies", {}).items():
         if c.get("autonomy") not in LEVELS:
             raise ValueError(f"policy '{kind}': autonomy must be one of {sorted(LEVELS)}")
+    sync = {**DEFAULT_SYNC, **cfg.get("sync", {})}
+    for key in ("drafts", "events"):
+        if sync[key] not in SYNC_MODES:
+            raise ValueError(f"sync.{key} must be one of {sorted(SYNC_MODES)}")
     return {"policies": cfg.get("policies", DEFAULT_POLICY["policies"]),
-            "earned_autonomy": {**DEFAULT_POLICY["earned_autonomy"], **cfg.get("earned_autonomy", {})}}
+            "earned_autonomy": {**DEFAULT_POLICY["earned_autonomy"], **cfg.get("earned_autonomy", {})},
+            "sync": sync}
 
 
 def decide(policy: dict, kind: str, confidence: float, flags, action: str = "create") -> str:

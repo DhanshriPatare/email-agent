@@ -9,3 +9,14 @@ earned_autonomy:
   window: 50           # look at the last 50 decisions per kind
   min_decisions: 30    # need at least this many before suggesting anything
   threshold: 0.90      # lower bound of the approval rate must reach this
+
+# Gmail + Google Calendar sync (python -m src.gmail.sync). Preview is the default; --apply writes.
+sync:
+  label_prefix: Agent            # labels: Agent/Meeting, Agent/Deadline, Agent/Reply, Agent/FYI, Agent/Review
+  calendar_name: Email Agent     # a SEPARATE calendar; your main calendar is never touched
+  timezone: Asia/Kolkata         # event times are read in this zone
+  query: "in:inbox newer_than:7d"  # Gmail search syntax: which emails to read
+  max_emails: 50
+  drafts: auto                   # auto = save to Gmail Drafts (never sent) | ask = queue only | off
+  events: auto                   # auto = tentative events on the Email Agent calendar | ask | off
+  min_confidence: 0.7            # below this, an event waits in the queue instead
