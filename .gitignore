@@ -14,3 +14,5 @@ data/*.db
 secrets/
 secrets/
 secrets/
+*:Zone.Identifier
+*.Zone.Identifier
